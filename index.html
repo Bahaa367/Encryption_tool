@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>أداة التشفير (Responsive)</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap");
+
+      :root {
+        --bg-color: #e0e5ec;
+        --shadow-light: #ffffff;
+        --shadow-dark: #a3b1c6;
+
+        --primary-encrypt: #4caf50;
+        --bg-encrypt: #d1e7dd;
+
+        --primary-decrypt: #e91e63;
+        --bg-decrypt: #f8d7da;
+
+        --text-color: #333;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Cairo", sans-serif;
+      }
+
+      body {
+        background-color: var(--bg-color);
+        min-height: 100vh; /* Changed from height to min-height for scrolling */
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px; /* Padding for mobile edges */
+        transition: background-color 0.5s;
+      }
+
+      /* --- Container Styles --- */
+      .container {
+        display: flex;
+        width: 100%;
+        max-width: 900px;
+        /* Height is now auto to grow with content on mobile */
+        min-height: 600px;
+        background-color: var(--bg-color);
+        border-radius: 30px;
+        box-shadow: 20px 20px 60px var(--shadow-dark),
+          -20px -20px 60px var(--shadow-light);
+        overflow: hidden;
+        position: relative;
+        flex-direction: row; /* Default: Side by side */
+      }
+
+      /* --- Sidebar --- */
+      .sidebar {
+        width: 100px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        padding: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        transition: all 0.3s;
+      }
+
+      .toggle-btn {
+        writing-mode: vertical-rl;
+        text-orientation: mixed;
+        padding: 20px 10px;
+        border-radius: 50px;
+        border: none;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 16px;
+        background: var(--bg-color);
+        box-shadow: 5px 5px 10px var(--shadow-dark),
+          -5px -5px 10px var(--shadow-light);
+        transition: all 0.3s ease;
+        color: #777;
+        white-space: nowrap;
+      }
+
+      .toggle-btn.active {
+        transform: scale(0.95);
+      }
+
+      /* Mode Colors */
+      body.encrypt-mode .toggle-btn[data-mode="encrypt"] {
+        background-color: var(--bg-encrypt);
+        color: var(--primary-encrypt);
+        box-shadow: inset 3px 3px 7px rgba(0, 0, 0, 0.1),
+          inset -3px -3px 7px rgba(255, 255, 255, 0.7);
+      }
+
+      body.decrypt-mode .toggle-btn[data-mode="decrypt"] {
+        background-color: var(--bg-decrypt);
+        color: var(--primary-decrypt);
+        box-shadow: inset 3px 3px 7px rgba(0, 0, 0, 0.1),
+          inset -3px -3px 7px rgba(255, 255, 255, 0.7);
+      }
+
+      /* --- Main Content --- */
+      .main-content {
+        flex: 1;
+        padding: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between; /* Space out elements */
+        align-items: center;
+        gap: 20px;
+      }
+
+      h1 {
+        font-size: 2.5rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        transition: color 0.3s;
+        text-align: center;
+      }
+
+      body.encrypt-mode h1 {
+        color: var(--primary-encrypt);
+      }
+      body.decrypt-mode h1 {
+        color: var(--primary-decrypt);
+      }
+
+      /* --- Inputs --- */
+      .input-group {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        position: relative;
+      }
+
+      textarea {
+        width: 100%;
+        height: 150px;
+        border: none;
+        border-radius: 20px;
+        padding: 20px;
+        font-size: 16px;
+        resize: none;
+        outline: none;
+        background-color: var(--bg-color);
+        box-shadow: inset 5px 5px 10px var(--shadow-dark),
+          inset -5px -5px 10px var(--shadow-light);
+        transition: background-color 0.3s;
+      }
+
+      body.encrypt-mode textarea {
+        background-color: var(--bg-encrypt);
+      }
+      body.decrypt-mode textarea {
+        background-color: var(--bg-decrypt);
+      }
+
+      /* --- Buttons --- */
+      .action-btn {
+        padding: 15px 40px;
+        border-radius: 50px;
+        border: none;
+        font-weight: bold;
+        font-size: 18px;
+        cursor: pointer;
+        background: var(--bg-color);
+        box-shadow: 5px 5px 10px var(--shadow-dark),
+          -5px -5px 10px var(--shadow-light);
+        color: #555;
+        width: 100%; /* Full width on mobile mostly */
+        max-width: 300px;
+      }
+
+      .action-btn:active {
+        transform: scale(0.95);
+      }
+      body.encrypt-mode .action-btn:hover {
+        color: var(--primary-encrypt);
+      }
+      body.decrypt-mode .action-btn:hover {
+        color: var(--primary-decrypt);
+      }
+
+      .copy-btn {
+        position: absolute;
+        bottom: 10px;
+        left: 10px;
+        padding: 8px 15px;
+        border-radius: 15px;
+        border: none;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.4);
+        font-size: 12px;
+        font-weight: bold;
+        color: #444;
+      }
+
+      /* --- Toast --- */
+      .toast {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #333;
+        color: #fff;
+        padding: 10px 30px;
+        border-radius: 30px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s;
+        font-weight: bold;
+        z-index: 1000;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+
+      /* =========================================
+           RESPONSIVE DESIGN (MEDIA QUERIES)
+           ========================================= */
+      @media screen and (max-width: 768px) {
+        .container {
+          flex-direction: column; /* Stack vertically */
+          height: auto; /* Allow height to grow */
+          min-height: auto;
+          padding-bottom: 30px;
+        }
+
+        /* Change sidebar to top bar */
+        .sidebar {
+          width: 100%;
+          height: auto;
+          flex-direction: row; /* Horizontal buttons */
+          padding: 15px;
+          border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .toggle-btn {
+          writing-mode: horizontal-tb; /* Normal text direction */
+          text-orientation: initial;
+          flex: 1; /* Buttons take equal width */
+          padding: 10px;
+          font-size: 14px;
+          border-radius: 15px;
+        }
+
+        .main-content {
+          padding: 20px;
+          gap: 15px;
+        }
+
+        h1 {
+          font-size: 1.8rem; /* Smaller title */
+          margin-bottom: 10px;
+        }
+
+        textarea {
+          height: 120px; /* Slightly smaller text area */
+          font-size: 14px;
+        }
+
+        .action-btn {
+          width: 100%; /* Full width button on mobile */
+          padding: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body class="encrypt-mode">
+    <div class="toast" id="toast">تم نسخ النص بنجاح!</div>
+
+    <div class="container">
+      <div class="sidebar">
+        <button
+          class="toggle-btn"
+          data-mode="encrypt"
+          onclick="setMode('encrypt')"
+        >
+          تشفير (Encryption)
+        </button>
+        <button
+          class="toggle-btn"
+          data-mode="decrypt"
+          onclick="setMode('decrypt')"
+        >
+          فك تشفير (Decryption)
+        </button>
+      </div>
+
+      <div class="main-content">
+        <h1 id="page-title">Encryption</h1>
+
+        <div class="input-group">
+          <textarea id="inputText" placeholder="اكتب النص هنا..."></textarea>
+        </div>
+
+        <button class="action-btn" id="actionBtn" onclick="processText()">
+          Encrypt
+        </button>
+
+        <div class="input-group">
+          <textarea
+            id="outputText"
+            readonly
+            placeholder="النتيجة ستظهر هنا..."
+          ></textarea>
+          <button class="copy-btn" onclick="copyText()">نسخ النص</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const body = document.body;
+      const pageTitle = document.getElementById("page-title");
+      const actionBtn = document.getElementById("actionBtn");
+      const inputText = document.getElementById("inputText");
+      const outputText = document.getElementById("outputText");
+      let currentMode = "encrypt";
+
+      function utf8_to_b64(str) {
+        return window.btoa(unescape(encodeURIComponent(str)));
+      }
+
+      function b64_to_utf8(str) {
+        try {
+          return decodeURIComponent(escape(window.atob(str)));
+        } catch (e) {
+          return "خطأ: النص المدخل ليس مشفراً بشكل صحيح.";
+        }
+      }
+
+      function setMode(mode) {
+        currentMode = mode;
+        inputText.value = "";
+        outputText.value = "";
+
+        if (mode === "encrypt") {
+          body.className = "encrypt-mode";
+          pageTitle.innerText = "Encryption";
+          actionBtn.innerText = "Encrypt";
+          inputText.placeholder = "اكتب النص العادي هنا...";
+        } else {
+          body.className = "decrypt-mode";
+          pageTitle.innerText = "Decryption";
+          actionBtn.innerText = "Decrypt";
+          inputText.placeholder = "ضع الكود المشفر هنا...";
+        }
+      }
+
+      function processText() {
+        const input = inputText.value;
+        if (!input) return;
+
+        if (currentMode === "encrypt") {
+          const encrypted = utf8_to_b64(input);
+          outputText.value = encrypted;
+        } else {
+          const decrypted = b64_to_utf8(input);
+          outputText.value = decrypted;
+        }
+      }
+
+      function copyText() {
+        const textToCopy = outputText.value;
+        if (!textToCopy) return;
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard
+            .writeText(textToCopy)
+            .then(() => showToast())
+            .catch(() => fallbackCopyText(textToCopy));
+        } else {
+          fallbackCopyText(textToCopy);
+        }
+      }
+
+      function fallbackCopyText(text) {
+        const tempTextArea = document.createElement("textarea");
+        tempTextArea.value = text;
+        tempTextArea.style.top = "0";
+        tempTextArea.style.left = "0";
+        tempTextArea.style.position = "fixed";
+        document.body.appendChild(tempTextArea);
+        tempTextArea.focus();
+        tempTextArea.select();
+        try {
+          const successful = document.execCommand("copy");
+          if (successful) showToast();
+        } catch (err) {
+          console.error("Fallback failed", err);
+        }
+        document.body.removeChild(tempTextArea);
+      }
+
+      function showToast() {
+        const toast = document.getElementById("toast");
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+        }, 2000);
+      }
+    </script>
+  </body>
+</html>
